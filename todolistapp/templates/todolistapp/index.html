@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}My tasks{% endblock %}
+{% block content %}
+<section class="card task-card">
+  <div class="task-heading">
+    <div><p class="eyebrow">YOUR SPACE</p><h1>My tasks</h1></div>
+    <p class="muted">{{ tasks|length }} task{{ tasks|length|pluralize }}</p>
+  </div>
+  <form method="post" class="add-task" novalidate>
+    {% csrf_token %}
+    <label class="sr-only" for="{{ form.title.id_for_label }}">Task title</label>
+    {{ form.title }}
+    <button type="submit">Add task</button>
+  </form>
+  {% for error in form.title.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% if tasks %}
+    <ul class="task-list">
+      {% for task in tasks %}
+        <li class="task-row{% if task.completed %} done{% endif %}">
+          <form method="post" action="{% url 'todolistapp:toggle' task.pk %}">
+            {% csrf_token %}<button class="toggle" type="submit" aria-label="{% if task.completed %}Mark {{ task.title }} incomplete{% else %}Complete {{ task.title }}{% endif %}">{% if task.completed %}✓{% endif %}</button>
+          </form>
+          <span class="task-title">{{ task.title }}</span>
+          <form method="post" action="{% url 'todolistapp:delete' task.pk %}">
+            {% csrf_token %}<button class="text-button delete" type="submit" aria-label="Delete {{ task.title }}">Delete</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No tasks yet. Add your first one above.</p>
+  {% endif %}
+</section>
+{% endblock %}

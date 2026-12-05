@@ -1,31 +1,26 @@
-# Account Registration and Sign-In for a Django To-Do App
+# Personal To-Do List with Django Accounts
 
-This repository contains the account screens and authentication routes intended for a Django to-do app. It lets a user create an account, sign in, and reach the app's main page through Django's built-in user and session system. The checkout contains only the `accounts` app, so it needs a host Django project and the to-do app before it can run.
+This Django app gives each person a private list of tasks they can add, complete, reopen, and delete. Account registration and sign-in keep lists separate, while a password-reset flow helps users regain access. The repository includes the Django project, database migration, templates, styles, and tests needed to run locally.
 
 ## Project Highlights
 
-- **Account flow:** Registration collects a name, email, username, and password; sign-in checks the credentials; both successful flows log the user in and redirect to `todolistapp:index`.
-- **Technical design:** The code uses Django's `User` model, authentication helpers, session login, and CSRF-protected forms instead of storing passwords or sessions itself.
-- **Current scope:** The repository has no task management code, runnable project configuration, dependency manifest, or implemented tests. No performance measurements are available.
+- **Verified flows:** All 10 automated tests pass on Python 3.14.6 and Django 5.2.20, covering account creation, sign-in, sign-out, password reset, task actions, and user isolation.
+- **Problem solved:** Tasks belong to a specific account; one signed-in user cannot view, complete, or delete another user's tasks.
+- **Technical design:** Django's authentication forms validate registration and passwords, while its user model, session handling, CSRF protection, and password-reset views provide the account flow.
 
 ## Author
 
-- [NeefMan](https://github.com/NeefMan) — repository owner and author of the checked-in commit
+- [NeefMan](https://github.com/NeefMan) — original repository owner
 
 ## Setup and Installation
 
 ### Requirements
 
-- Python and Django. The repository does not declare supported or pinned versions; checked-in bytecode was generated with Python 3.12, but that does not establish a minimum version.
-- A host Django project with `django.contrib.auth`, `django.contrib.sessions`, `django.contrib.staticfiles`, and the usual template and middleware configuration.
-- A URL named `todolistapp:index` in the host project. Both successful account flows redirect there.
-- Internet access for the hosted Font Awesome 6.6.0 stylesheet and Google Fonts used by the templates. The forms and local CSS do not require those services to function.
-
-No dataset, API key, or environment variable is required by the code in this repository.
+- Python 3.12–3.14 (tested with 3.14.6)
+- Django 5.2.20, pinned in `requirements.txt`
+- SQLite, included with Python; no separate database service or dataset is needed
 
 ### Installation
-
-Clone the repository and create a virtual environment:
 
 ```bash
 git clone https://github.com/NeefMan/to-do-list-app.git
@@ -33,7 +28,7 @@ cd to-do-list-app
 python3 -m venv .venv
 ```
 
-Activate the environment:
+Activate the virtual environment:
 
 ```bash
 # macOS / Linux
@@ -43,55 +38,49 @@ source .venv/bin/activate
 .venv\Scripts\Activate.ps1
 ```
 
-Install Django using the version required by your host project. This repository does not provide a `requirements.txt` or a version pin:
+Install Django and create the local database:
 
 ```bash
-python -m pip install Django
+python -m pip install -r requirements.txt
+python manage.py migrate
 ```
 
 ### Configuration
 
-Add `accounts` to the host project's `INSTALLED_APPS` and include its URLs in the project URL configuration:
+The default settings are for local development. Password-reset messages print in the server terminal; copy the link from there to complete a reset. No API key or `.env` file is needed to run locally.
 
-```python
-from django.urls import include, path
-
-urlpatterns = [
-    path("accounts/", include("accounts.urls")),
-    # Include the to-do app at its own URL prefix.
-]
-```
-
-The host project must define `todolistapp:index` for the post-login redirect. If using the included logout route, set `LOGOUT_REDIRECT_URL` or provide a `registration/logged_out.html` template in the host project. The repository has neither a `manage.py` file nor settings, so these steps cannot be completed within this checkout alone.
+For deployment, set `DJANGO_DEBUG=0`, provide a private `DJANGO_SECRET_KEY`, and set `DJANGO_ALLOWED_HOSTS` to a comma-separated list of hostnames. To deliver password-reset email, set `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` and configure `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, `DJANGO_EMAIL_USE_TLS`, and `DJANGO_DEFAULT_FROM_EMAIL` for your mail provider. Keep credentials out of Git; `.env` is ignored.
 
 ### Running the Project
 
-After integrating this app into a host Django project, run its database migrations and development server from the directory containing `manage.py`:
-
 ```bash
-python manage.py migrate
 python manage.py runserver
 ```
 
-With the URL prefix shown above, open `/accounts/register/` or `/accounts/login/`. The logout route is `/accounts/`. Cloning this repository alone will not start a server because the host project is missing.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Create an account at `/accounts/register/`, or sign in at `/accounts/login/`. The task list appears at `/` after sign-in. To verify the installation, run:
+
+```bash
+python manage.py check
+python manage.py test
+```
 
 ## How It Works
 
 ### System Workflow
 
-1. **Input:** The registration and sign-in templates submit form fields to the corresponding `accounts` URLs using POST requests with Django CSRF tokens.
-2. **Processing:** Registration reads the submitted fields and calls `User.objects.create_user`; sign-in looks up the username and checks the password against Django's stored password hash.
-3. **Core logic:** Both successful paths call Django's `authenticate` and `login` helpers to establish a session. The root `accounts` route uses Django's `LogoutView`.
-4. **Output:** Registration and sign-in redirect to `todolistapp:index`. The sign-in page displays an error for an unknown username or incorrect password.
+1. **Input:** Account forms collect registration, login, or password-reset details. The task page accepts a title and has buttons to complete, reopen, or delete a task.
+2. **Processing:** Django forms validate registration, passwords, email addresses, and task titles. POST forms include CSRF tokens.
+3. **Core logic:** Tasks are stored in SQLite with an owner reference to Django's user model. Task queries and mutations are restricted to the signed-in owner.
+4. **Output:** The list shows only the current user's tasks, with incomplete tasks first. Successful changes redirect back to the list.
 
 ### Key Design Decisions
 
 | Decision | Why it was chosen | Trade-offs or limitations |
 | --- | --- | --- |
-| Django's built-in `User` model and authentication helpers | Reuses password hashing and session handling supplied by Django | Registration currently reads raw POST fields directly and does not use Django form validation; duplicate usernames and other invalid input are not handled in the view. |
-| Separate registration and sign-in templates with local CSS | Gives each account flow its own form and styling | The templates rely on hosted icon and font assets for their intended appearance. The “Forgot Password?” link has no destination or recovery flow. |
-| Redirect to the named `todolistapp:index` URL | Sends authenticated users to the intended app home page | The to-do app and its named route are absent from this repository. |
+| Django's built-in authentication forms and views | Reuses password validation, sessions, and reset-token handling | Local password-reset email prints to the terminal until an email provider is configured. |
+| An owner field on every task | Keeps each user's list separate and makes access checks straightforward | Tasks cannot be shared between accounts. |
+| SQLite and server-rendered templates | Makes local setup small, with no database server or frontend build step | A larger deployment may need a different database and web server. |
 
 ### Testing and Iteration
 
-`accounts/tests.py` is an empty Django test scaffold. No test results, performance measurements, or documented iterations are present, so the authentication flow has not been verified by an automated suite in this checkout. Before using the app in a host project, test registration, sign-in failures, logout, duplicate usernames, and the redirect to `todolistapp:index`.
+The original checkout contained only account screens and an empty test scaffold. It lacked project settings, task storage, a runnable entry point, dependency pins, and a working password-recovery link. The current suite has 10 tests for account creation and validation, sign-in failures, POST-only logout, password reset, task creation and validation, complete/reopen/delete actions, login requirements, and protection against cross-user task access. Run `python manage.py test` after making changes.

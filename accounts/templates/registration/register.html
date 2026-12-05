@@ -1,60 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up</title>
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'accounts/css/regstyle.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
-        integrity="sha512-Kc323vGBEqzTmouAECnVceyQqyqdsSiqLQISBL29aUW4U/M7pSPA/gEUZQqv1cwx4OnYxTxve5UMg5GT6L4JJg=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
-        rel="stylesheet">
-</head>
-
-<body>
-    <form action="{% url 'accounts:register' %}" method="post">
-        {% csrf_token %}
-        <div class="container">
-            <h1>Create Account</h1>
-
-            <div class="input-container">
-                <input autocomplete="off" type="text" name="first-name" placeholder="First Name" required>
-            </div>
-
-            <div class="input-container">
-                <input autocomplete="off" type="text" name="last-name" placeholder="Last Name" required>
-            </div>
-
-            <div class="input-container">
-                <i class="fa-solid fa-envelope"></i>
-                <input autocomplete="off" type="email" name="email" placeholder="Email" required>
-            </div>
-
-            <div class="input-container">
-                <i class="fa fa-user"></i>
-                <input autocomplete="off" type="text" name="username" placeholder="Username" required>
-            </div>
-
-            <div class="input-container">
-                <i class="fa-solid fa-lock"></i>
-                <input autocomplete="off" type="password" name="password" placeholder="Password" required>
-            </div>
-
-            <button type="submit">
-                Sign Up
-            </button>
-
-            <div>
-                Already a member?<a href="{% url 'accounts:signin' %}">Sign in here</a>
-            </div>
-        </div>
-    </form>
-</body>
-
-</html>
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="card auth-card">
+  <h1>Create account</h1>
+  <p class="muted">Get a personal list that stays with your account.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <button type="submit">Create account</button>
+  </form>
+  <p class="muted">Already have an account? <a href="{% url 'accounts:signin' %}">Sign in</a></p>
+</section>
+{% endblock %}

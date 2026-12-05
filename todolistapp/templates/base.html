@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}To-do list{% endblock %} · To-do list</title>
+  <link rel="stylesheet" href="{% static 'todolistapp/site.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'todolistapp:index' %}">✓ To-do list</a>
+      {% if user.is_authenticated %}
+        <div class="account-menu"><span>{{ user.username }}</span>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+  <main class="shell">{% block content %}{% endblock %}</main>
+</body>
+</html>

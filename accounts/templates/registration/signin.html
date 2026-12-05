@@ -1,51 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'accounts/css/loginstyle.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
-        integrity="sha512-Kc323vGBEqzTmouAECnVceyQqyqdsSiqLQISBL29aUW4U/M7pSPA/gEUZQqv1cwx4OnYxTxve5UMg5GT6L4JJg=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
-</head>
-
-<body>
-    <div class="container">
-        <h2 id="login-header">Log in</h2><br><br>
-        <form action="{% url 'accounts:signin' %}" method="post">
-            {% csrf_token %}
-
-            <label for="user"><i class="fa fa-user"></i>Username</label><br>
-            <input autocomplete="off" type="text" id="user" name="username" required><br>
-
-            <label for="pw"><i class="fa-solid fa-lock"></i>Password</label><br>
-            <input autocomplete="off" type="password" id="pw" name="password" required><br>
-
-            <a href="" class="forgot-pw">Forgot Password?</a><br>
-
-            {% if usernameError %}
-            <div class="error">
-                <p>The username and/or password submitted is not correct</p>
-            </div>
-            {% elif passwordError %}
-            <div class="error">
-                <p>The password is wrong</p>
-            </div>
-            {% endif %}
-
-            <button>
-                <i class="fa-solid fa-right-to-bracket"></i>
-                <input type="submit" value="Login" id="submit-btn">
-            </button>
-            <div class="signup">
-                Not a member? <a href="{% url 'accounts:register' %}">Signup here</a>
-            </div>
-        </form>
-    </div>
-</body>
-
-</html>
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="card auth-card">
+  <h1>Sign in</h1>
+  <p class="muted">Pick up where you left off.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Sign in</button>
+  </form>
+  <p><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
+  <p class="muted">New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+</section>
+{% endblock %}
